@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#451a1a">
+  <title>Cổng quản lý 12A17</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <style>
+    :root {
+      --ink: #1f2937; --muted: #64748b; --line: #e2e8f0;
+      --red: #7f1d1d; --red-dark: #451a1a; --amber: #d97706;
+      --paper: #f8fafc; --white: #fff; --green: #047857;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .topbar { background: linear-gradient(110deg, #1c1917, var(--red-dark), #1c1917); color: #fff; padding: 18px 22px; }
+    .topbar-inner { max-width: 1080px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand-tag { display: inline-flex; border: 1px solid #fbbf2466; color: #fcd34d; background: #f59e0b18; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+    h1 { margin: 9px 0 4px; font-size: clamp(19px, 3vw, 25px); letter-spacing: -.03em; }
+    .top-sub { color: #d6d3d1; margin: 0; font-size: 12px; }
+    .page { max-width: 1080px; margin: 28px auto; padding: 0 18px 60px; }
+    .card { background: var(--white); border: 1px solid var(--line); border-radius: 18px; padding: 22px; box-shadow: 0 8px 28px #0f172a08; }
+    .auth-wrap { max-width: 470px; margin: 30px auto; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 20px; }
+    .tab { border: 0; background: transparent; color: var(--muted); padding: 11px; font-weight: 700; border-radius: 9px; }
+    .tab.active { background: #fff; color: var(--red); box-shadow: 0 1px 4px #0f172a18; }
+    .field { margin: 13px 0; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 7px; }
+    input, textarea, select { width: 100%; padding: 12px 13px; border: 1px solid #cbd5e1; border-radius: 11px; background: #fff; color: var(--ink); outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: #991b1b; box-shadow: 0 0 0 3px #991b1b14; }
+    select[multiple] { min-height: 116px; }
+    .btn { border: 0; border-radius: 11px; padding: 12px 16px; font-weight: 800; transition: .15s; }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-primary:hover { background: #991b1b; }
+    .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid var(--line); }
+    .btn-small { padding: 8px 11px; font-size: 12px; }
+    .full { width: 100%; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .status { display: none; padding: 11px 13px; margin: 14px 0; border-radius: 11px; font-size: 13px; line-height: 1.5; }
+    .status.show { display: block; }
+    .status.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .status.error { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+    .status.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .hidden { display: none !important; }
+    .dash-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+    .dash-title { margin: 0 0 5px; font-size: 23px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .section-title { margin: 0 0 13px; font-size: 15px; }
+    .class-list { display: grid; gap: 10px; }
+    .class-item { width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 13px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .class-item:hover { border-color: #c08484; background: #fffafa; }
+    .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 8px; background: #fef3c7; color: #92400e; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .pill.student { background: #e0f2fe; color: #075985; }
+    .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+    .detail-title { margin: 0 0 4px; font-size: 21px; }
+    .list { display: grid; gap: 9px; }
+    .list-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+    .list-row strong { font-size: 13px; }
+    .list-row p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .invite-result { overflow-wrap: anywhere; background: #fffbeb; color: #78350f; padding: 12px; border: 1px solid #fde68a; border-radius: 11px; font-size: 12px; margin-top: 12px; }
+    .split { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .divider { height: 1px; background: var(--line); margin: 18px 0; }
+    .footer { text-align: center; color: #94a3b8; font-size: 11px; padding: 20px; }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .page { margin-top: 18px; }
+      .card { padding: 17px; }
+      .topbar { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="brand-tag">THPT LƯƠNG VĂN CAN · 12A17</span>
+        <h1>Cổng quản lý & đánh giá dự án</h1>
+        <p class="top-sub">Quản lý lớp học, nhóm, hoạt động và đánh giá trên cùng một website.</p>
+      </div>
+      <a href="./index.html" style="color:#fde68a;font-size:12px;font-weight:700;text-decoration:none">Bản chấm điểm hiện tại ↗</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section id="auth-panel" class="auth-wrap card">
+      <h2 style="margin:0 0 6px;font-size:21px">Chào mừng trở lại</h2>
+      <p class="muted" style="margin:0 0 18px">Đăng nhập để quản lý lớp học hoặc tham gia đánh giá.</p>
+      <div class="tabs">
+        <button class="tab active" id="tab-login" type="button">Đăng nhập</button>
+        <button class="tab" id="tab-register" type="button">Tạo tài khoản</button>
+      </div>
+      <form id="auth-form">
+        <div class="field hidden" id="name-field">
+          <label for="display-name">Họ và tên</label>
+          <input id="display-name" maxlength="80" autocomplete="name" placeholder="Nhập họ và tên">
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required placeholder="name@example.com">
+        </div>
+        <div class="field">
+          <label for="password">Mật khẩu</label>
+          <input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Ít nhất 8 ký tự">
+        </div>
+        <button class="btn btn-primary full" id="auth-submit" type="submit">Đăng nhập</button>
+      </form>
+      <div id="auth-status" class="status"></div>
+      <p class="muted" style="font-size:11px;margin:15px 0 0">Tài khoản học sinh chỉ tham gia lớp bằng lời mời do giáo viên tạo. Không chia sẻ mật khẩu hoặc mã mời công khai.</p>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="dash-head">
+        <div>
+          <h2 class="dash-title" id="welcome-title">Xin chào!</h2>
+          <p class="muted" id="user-email" style="margin:0"></p>
+        </div>
+        <button class="btn btn-secondary" id="sign-out" type="button">Đăng xuất</button>
+      </div>
+      <div id="dashboard-status" class="status"></div>
+      <section id="class-home">
+        <div class="grid">
+          <div class="card">
+            <h3 class="section-title">Tạo lớp học</h3>
+            <p class="muted">Người tạo lớp sẽ tự động được thêm vào lớp với vai trò giáo viên.</p>
+            <form id="create-class-form">
+              <div class="field">
+                <label for="class-name">Tên lớp</label>
+                <input id="class-name" maxlength="100" required placeholder="Ví dụ: 12A17">
+              </div>
+              <div class="field">
+                <label for="class-code">Mã nhận diện (không phải mã tham gia)</label>
+                <input id="class-code" maxlength="30" placeholder="Có thể để trống">
+              </div>
+              <button class="btn btn-primary full" type="submit">Tạo lớp</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Tham gia lớp bằng lời mời</h3>
+            <p class="muted">Dán mã mời do giáo viên gửi. Cần đăng nhập trước khi tham gia.</p>
+            <form id="join-class-form">
+              <div class="field">
+                <label for="invite-token">Mã mời</label>
+                <input id="invite-token" maxlength="64" required placeholder="Dán mã mời 64 ký tự">
+              </div>
+              <button class="btn btn-secondary full" type="submit">Tham gia lớp</button>
+            </form>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="split">
+            <h3 class="section-title" style="margin:0">Lớp học của bạn</h3>
+            <button class="btn btn-secondary btn-small" id="refresh-classes" type="button">Tải lại</button>
+          </div>
+          <div id="class-list" class="class-list" style="margin-top:14px">
+            <p class="muted">Đang tải lớp học...</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="class-detail" class="hidden">
+        <div class="card">
+          <div class="detail-head">
+            <div>
+              <button class="btn btn-secondary btn-small" id="back-classes" type="button">← Danh sách lớp</button>
+              <h2 class="detail-title" id="detail-class-name" style="margin-top:13px"></h2>
+              <p class="muted" id="detail-class-meta" style="margin:0"></p>
+            </div>
+            <span id="detail-role" class="pill">GIÁO VIÊN</span>
+          </div>
+        </div>
+        <div id="teacher-tools" class="grid" style="margin-top:16px">
+          <div class="card">
+            <h3 class="section-title">Mời học sinh</h3>
+            <p class="muted">Tạo mã dùng một lần hoặc nhiều lần. Mã sẽ chỉ hiển thị ngay sau khi tạo.</p>
+            <form id="invite-form">
+              <div class="field">
+                <label for="invite-uses">Số lượt sử dụng tối đa</label>
+                <input id="invite-uses" type="number" min="1" max="500" value="40" required>
+              </div>
+              <button class="btn btn-primary full" type="submit">Tạo mã mời 7 ngày</button>
+            </form>
+            <div id="invite-output"></div>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Tạo nhóm</h3>
+            <form id="create-group-form">
+              <div class="field">
+                <label for="group-name">Tên nhóm</label>
+                <input id="group-name" maxlength="100" required placeholder="Ví dụ: Nhóm 1">
+              </div>
+              <div class="field">
+                <label for="group-description">Mô tả</label>
+                <textarea id="group-description" rows="2" maxlength="1000" placeholder="Mô tả ngắn (không bắt buộc)"></textarea>
+              </div>
+              <button class="btn btn-secondary full" type="submit">Tạo nhóm</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Phân học sinh vào nhóm</h3>
+            <p class="muted">Chọn nhóm và một hoặc nhiều học sinh đang hoạt động. Việc thay đổi thành viên sẽ bị khóa khi lớp có vòng đánh giá đang mở.</p>
+            <form id="assign-group-form">
+              <div class="field">
+                <label for="assign-group">Nhóm</label>
+                <select id="assign-group" required></select>
+              </div>
+              <div class="field">
+                <label for="assign-members">Học sinh (có thể chọn nhiều)</label>
+                <select id="assign-members" multiple></select>
+              </div>
+              <button class="btn btn-secondary full" type="submit">Lưu thành viên nhóm</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Tạo hoạt động</h3>
+            <form id="create-activity-form">
+              <div class="field">
+                <label for="activity-name">Tên hoạt động</label>
+                <input id="activity-name" maxlength="150" required placeholder="Ví dụ: Dự án STEAM Ngữ văn">
+              </div>
+              <div class="field">
+                <label for="activity-description">Mô tả</label>
+                <textarea id="activity-description" rows="2" placeholder="Mô tả ngắn (không bắt buộc)"></textarea>
+              </div>
+              <button class="btn btn-secondary full" type="submit">Tạo hoạt động dạng nháp</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top:16px">
+          <div class="card">
+            <h3 class="section-title">Nhóm trong lớp</h3>
+            <div id="group-list" class="list"><p class="muted">Đang tải...</p></div>
+          </div>
+          <div class="card">
+            <h3 class="section-title">Hoạt động</h3>
+            <div id="activity-list" class="list"><p class="muted">Đang tải...</p></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3 class="section-title">Các vòng đánh giá và chấm điểm</h3>
+          <p class="muted">Phần quản lý vòng đánh giá, tiêu chí và giao diện chấm điểm sẽ được nối ở bước tiếp theo. Phiếu chấm chưa được ghi vào database từ trang cũ.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+  <footer class="footer">12A17 · THPT Lương Văn Can · Cổng quản lý thử nghiệm</footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const config = window.SUPABASE_CONFIG;
+      if (!config || !window.supabase || !config.url || !config.publishableKey) {
+        document.getElementById("auth-status").textContent =
+          "Thiếu cấu hình Supabase. Kiểm tra supabase-config.js.";
+        document.getElementById("auth-status").className = "status show error";
+        return;
+      }
+
+      const db = window.supabase.createClient(config.url, config.publishableKey);
+      const $ = function (id) { return document.getElementById(id); };
+
+      let authMode = "login";
+      let currentUser = null;
+      let currentClass = null;
+      let currentRole = null;
+      let currentRoster = [];
+      let currentGroups = [];
+
+      function escapeHTML(value) {
+        return String(value == null ? "" : value).replace(/[&<>'"]/g, function (ch) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[ch];
+        });
+      }
+
+      function showStatus(id, message, kind) {
+        const el = $(id);
+        el.textContent = message;
+        el.className = "status show " + (kind || "info");
+      }
+
+      function clearStatus(id) {
+        $(id).textContent = "";
+        $(id).className = "status";
+      }
+
+      function setBusy(button, busy, label) {
+        button.disabled = busy;
+        if (label) button.textContent = label;
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        $("tab-login").classList.toggle("active", mode === "login");
+        $("tab-register").classList.toggle("active", mode === "register");
+        $("name-field").classList.toggle("hidden", mode !== "register");
+        $("auth-submit").textContent = mode === "login" ? "Đăng nhập" : "Tạo tài khoản";
+        $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
+        clearStatus("auth-status");
+      }
+
+      $("tab-login").addEventListener("click", function () { setAuthMode("login"); });
+      $("tab-register").addEventListener("click", function () { setAuthMode("register"); });
+
+      $("auth-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const button = $("auth-submit");
+        const email = $("email").value.trim().toLowerCase();
+        const password = $("password").value;
+        setBusy(button, true, "Đang xử lý...");
+
+        try {
+          if (authMode === "register") {
+            const displayName = $("display-name").value.trim();
+            if (!displayName) throw new Error("Cậu nhập họ và tên nhé.");
+            const redirectTo = window.location.origin + window.location.pathname;
+            const result = await db.auth.signUp({
+              email: email,
+              password: password,
+              options: {
+                data: { display_name: displayName },
+                emailRedirectTo: redirectTo
+              }
+            });
+            if (result.error) throw result.error;
+            if (result.data.session) {
+              showStatus("auth-status", "Tạo tài khoản thành công.", "success");
+              await showDashboard(result.data.session.user);
+            } else {
+              showStatus("auth-status", "Tài khoản đã được tạo. Hãy mở email để xác nhận, sau đó quay lại đây và đăng nhập.", "success");
+            }
+          } else {
+            const result = await db.auth.signInWithPassword({
+              email: email,
+              password: password
+            });
+            if (result.error) throw result.error;
+            showStatus("auth-status", "Đăng nhập thành công.", "success");
+            await showDashboard(result.data.user);
+          }
+        } catch (error) {
+          showStatus("auth-status", error.message || "Có lỗi xảy ra. Thử lại nhé.", "error");
+        } finally {
+          setBusy(button, false, authMode === "login" ? "Đăng nhập" : "Tạo tài khoản");
+        }
+      });
+
+      async function showDashboard(user) {
+        currentUser = user;
+        $("auth-panel").classList.add("hidden");
+        $("dashboard").classList.remove("hidden");
+        $("user-email").textContent = user.email || "";
+        clearStatus("dashboard-status");
+
+        let displayName = (user.user_metadata && user.user_metadata.display_name) || "bạn";
+        const profileResult = await db.from("profiles")
+          .select("display_name")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (!profileResult.error && profileResult.data && profileResult.data.display_name) {
+          displayName = profileResult.data.display_name;
+        }
+        $("welcome-title").textContent = "Xin chào, " + displayName + "!";
+        await loadClasses();
+
+        const joinFromLink = new URLSearchParams(window.location.search).get("join");
+        if (joinFromLink) $("invite-token").value = joinFromLink;
+      }
+
+      async function loadClasses() {
+        $("class-list").innerHTML = '<p class="muted">Đang tải lớp học...</p>';
+        const memberResult = await db.from("class_members")
+          .select("class_id, role, status")
+          .eq("user_id", currentUser.id)
+          .eq("status", "active");
+
+        if (memberResult.error) {
+          $("class-list").innerHTML = '<p class="muted">Không tải được danh sách lớp: ' +
+            escapeHTML(memberResult.error.message) + '</p>';
+          return;
+        }
+        const memberships = memberResult.data || [];
+        if (!memberships.length) {
+          $("class-list").innerHTML = '<p class="muted">Bạn chưa tham gia lớp nào. Tạo lớp mới hoặc nhập mã mời từ giáo viên.</p>';
+          return;
+        }
+
+        const ids = memberships.map(function (item) { return item.class_id; });
+        const classesResult = await db.from("classes")
+          .select("id, name, class_code, created_at")
+          .in("id", ids)
+          .order("created_at", { ascending: false });
+
+        if (classesResult.error) {
+          $("class-list").innerHTML = '<p class="muted">Không tải được thông tin lớp: ' +
+            escapeHTML(classesResult.error.message) + '</p>';
+          return;
+        }
+
+        const roleById = {};
+        memberships.forEach(function (m) { roleById[m.class_id] = m.role; });
+        const classes = classesResult.data || [];
+        if (!classes.length) {
+          $("class-list").innerHTML = '<p class="muted">Chưa tìm thấy lớp đang hoạt động.</p>';
+          return;
+        }
+
+        $("class-list").innerHTML = classes.map(function (item) {
+          const role = roleById[item.id] || "student";
+          return '<button class="class-item" type="button" data-class-id="' + escapeHTML(item.id) + '">' +
+            '<span><strong>' + escapeHTML(item.name) + '</strong><br><span class="muted">' +
+            escapeHTML(item.class_code || "Chưa có mã nhận diện") + '</span></span>' +
+            '<span class="pill ' + (role === "student" ? "student" : "") + '">' +
+            (role === "teacher" ? "GIÁO VIÊN" : "HỌC SINH") + '</span></button>';
+        }).join("");
+
+        document.querySelectorAll("[data-class-id]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            const selected = classes.find(function (item) { return item.id === button.dataset.classId; });
+            openClass(selected, roleById[selected.id]);
+          });
+        });
+      }
+
+      $("create-class-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const button = event.submitter;
+        setBusy(button, true, "Đang tạo...");
+        try {
+          const name = $("class-name").value.trim();
+          const code = $("class-code").value.trim() || null;
+          const result = await db.from("classes").insert({
+            name: name,
+            class_code: code,
+            created_by: currentUser.id
+          }).select("id").single();
+          if (result.error) throw result.error;
+          $("class-name").value = "";
+          $("class-code").value = "";
+          showStatus("dashboard-status", "Đã tạo lớp. Tài khoản của bạn được thêm vào lớp với vai trò giáo viên.", "success");
+          await loadClasses();
+        } catch (error) {
+          showStatus("dashboard-status", error.message || "Không tạo được lớp.", "error");
+        } finally {
+          setBusy(button, false, "Tạo lớp");
+        }
+      });
+
+      $("join-class-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const button = event.submitter;
+        setBusy(button, true, "Đang tham gia...");
+        try {
+          const token = $("invite-token").value.trim();
+          const result = await db.rpc("redeem_class_invitation", { p_token: token });
+          if (result.error) throw result.error;
+          $("invite-token").value = "";
+          showStatus("dashboard-status", "Tham gia lớp thành công!", "success");
+          await loadClasses();
+        } catch (error) {
+          showStatus("dashboard-status", error.message || "Không thể tham gia lớp.", "error");
+        } finally {
+          setBusy(button, false, "Tham gia lớp");
+        }
+      });
+
+      async function openClass(classInfo, role) {
+        currentClass = classInfo;
+        currentRole = role;
+        $("class-home").classList.add("hidden");
+        $("class-detail").classList.remove("hidden");
+        $("detail-class-name").textContent = classInfo.name;
+        $("detail-class-meta").textContent = "Mã nhận diện: " + (classInfo.class_code || "—");
+        $("detail-role").textContent = role === "teacher" ? "GIÁO VIÊN" : "HỌC SINH";
+        $("detail-role").className = "pill " + (role === "student" ? "student" : "");
+        $("teacher-tools").classList.toggle("hidden", role !== "teacher");
+        $("invite-output").innerHTML = "";
+        await loadClassDetails();
+      }
+
+      $("back-classes").addEventListener("click", function () {
+        currentClass = null;
+        $("class-detail").classList.add("hidden");
+        $("class-home").classList.remove("hidden");
+        loadClasses();
+      });
+
+      async function loadClassDetails() {
+        if (!currentClass) return;
+        $("group-list").innerHTML = '<p class="muted">Đang tải nhóm...</p>';
+        $("activity-list").innerHTML = '<p class="muted">Đang tải hoạt động...</p>';
+
+        const groupResult = await db.from("groups")
+          .select("id, name, description, created_at")
+          .eq("class_id", currentClass.id)
+          .order("created_at", { ascending: true });
+        if (groupResult.error) {
+          $("group-list").innerHTML = '<p class="muted">' + escapeHTML(groupResult.error.message) + '</p>';
+        } else {
+          currentGroups = groupResult.data || [];
+          await renderGroups();
+        }
+
+        const activityResult = await db.from("activities")
+          .select("id, name, description, status, created_at")
+          .eq("class_id", currentClass.id)
+          .order("created_at", { ascending: false });
+        if (activityResult.error) {
+          $("activity-list").innerHTML = '<p class="muted">' + escapeHTML(activityResult.error.message) + '</p>';
+        } else {
+          const activities = activityResult.data || [];
+          $("activity-list").innerHTML = activities.length ? activities.map(function (item) {
+            return '<div class="list-row"><div class="split"><strong>' +
+              escapeHTML(item.name) + '</strong><span class="pill">' +
+              escapeHTML(item.status) + '</span></div><p>' +
+              escapeHTML(item.description || "Chưa có mô tả") + '</p></div>';
+          }).join("") : '<p class="muted">Chưa có hoạt động nào.</p>';
+        }
+
+        if (currentRole === "teacher") {
+          await loadRoster();
+          renderAssignmentControls();
+        } else {
+          await renderStudentGroup();
+        }
+      }
+
+      async function renderGroups() {
+        const groups = currentGroups || [];
+        if (currentRole === "teacher") {
+          const memberResult = await db.from("group_members")
+            .select("group_id")
+            .eq("class_id", currentClass.id);
+          if (memberResult.error) {
+            $("group-list").innerHTML = '<p class="muted">' + escapeHTML(memberResult.error.message) + '</p>';
+            return;
+          }
+          const counts = {};
+          (memberResult.data || []).forEach(function (row) {
+            counts[row.group_id] = (counts[row.group_id] || 0) + 1;
+          });
+          $("group-list").innerHTML = groups.length ? groups.map(function (group) {
+            return '<div class="list-row"><strong>' + escapeHTML(group.name) +
+              '</strong><p>' + escapeHTML(group.description || "Chưa có mô tả") +
+              ' · ' + (counts[group.id] || 0) + ' thành viên</p></div>';
+          }).join("") : '<p class="muted">Chưa có nhóm. Giáo viên có thể tạo nhóm ở phía trên.</p>';
+        } else {
+          $("group-list").innerHTML = groups.length ? groups.map(function (group) {
+            return '<div class="list-row"><strong>' + escapeHTML(group.name) +
+              '</strong><p>' + escapeHTML(group.description || "Chưa có mô tả") + '</p></div>';
+          }).join("") : '<p class="muted">Lớp chưa có nhóm.</p>';
+        }
+      }
+
+      async function loadRoster() {
+        const memberResult = await db.from("class_members")
+          .select("user_id, role, status")
+          .eq("class_id", currentClass.id)
+          .eq("role", "student")
+          .eq("status", "active");
+        if (memberResult.error) {
+          currentRoster = [];
+          showStatus("dashboard-status", "Không tải được danh sách học sinh: " + memberResult.error.message, "error");
+          return;
+        }
+        const ids = (memberResult.data || []).map(function (m) { return m.user_id; });
+        if (!ids.length) {
+          currentRoster = [];
+          return;
+        }
+        const profileResult = await db.from("profiles")
+          .select("id, display_name")
+          .in("id", ids);
+        if (profileResult.error) {
+          currentRoster = ids.map(function (id) { return { user_id: id, display_name: "Học sinh" }; });
+        } else {
+          const names = {};
+          (profileResult.data || []).forEach(function (p) { names[p.id] = p.display_name; });
+          currentRoster = ids.map(function (id) {
+            return { user_id: id, display_name: names[id] || "Học sinh" };
+          });
+        }
+      }
+
+      function renderAssignmentControls() {
+        $("assign-group").innerHTML = currentGroups.map(function (g) {
+          return '<option value="' + escapeHTML(g.id) + '">' + escapeHTML(g.name) + '</option>';
+        }).join("");
+        $("assign-members").innerHTML = currentRoster.map(function (m) {
+          return '<option value="' + escapeHTML(m.user_id) + '">' + escapeHTML(m.display_name) + '</option>';
+        }).join("");
+        if (!currentGroups.length) $("assign-group").innerHTML = '<option value="">Tạo nhóm trước</option>';
+        if (!currentRoster.length) $("assign-members").innerHTML = '<option value="">Chưa có học sinh trong lớp</option>';
+      }
+
+      async function renderStudentGroup() {
+        const result = await db.from("group_members")
+          .select("group_id")
+          .eq("class_id", currentClass.id)
+          .eq("user_id", currentUser.id);
+        if (result.error) return;
+        const ownGroupId = result.data && result.data[0] ? result.data[0].group_id : null;
+        const ownGroup = currentGroups.find(function (g) { return g.id === ownGroupId; });
+        if (ownGroup) {
+          $("group-list").innerHTML = '<div class="list-row"><strong>Nhóm của bạn: ' +
+            escapeHTML(ownGroup.name) + '</strong><p>' +
+            escapeHTML(ownGroup.description || "") + '</p></div>';
+        } else {
+          $("group-list").innerHTML = '<p class="muted">Bạn chưa được phân vào nhóm. Hãy liên hệ giáo viên của lớp.</p>';
+        }
+      }
+
+      $("invite-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const button = event.submitter;
+        setBusy(button, true, "Đang tạo mã...");
+        try {
+          const uses = Number($("invite-uses").value);
+          if (!Number.isInteger(uses) || uses < 1 || uses > 500) {
+            throw new Error("Số lượt sử dụng phải từ 1 đến 500.");
+          }
+          const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+          const result = await db.rpc("create_class_invitation", {
+            p_class_id: currentClass.id,
+            p_role: "student",
+            p_expires_at: expiresAt,
+            p_max_uses: uses
+          });
+          if (result.error) throw result.error;
+          const token = result.data;
+          const inviteUrl = new URL(window.location.href);
+          inviteUrl.searchParams.set("join", token);
+          $("invite-output").innerHTML =
+            '<div class="invite-result"><strong>Mã mời vừa tạo</strong><br>' +
+            escapeHTML(token) + '<p style="margin:9px 0 7px"><strong>Liên kết tham gia</strong><br>' +
+            escapeHTML(inviteUrl.toString()) + '</p><button class="btn btn-secondary btn-small" id="copy-invite" type="button">Sao chép liên kết</button></div>';
+          $("copy-invite").addEventListener("click", async function () {
+            try {
+              await navigator.clipboard.writeText(inviteUrl.toString());
+              showStatus("dashboard-status", "Đã sao chép liên kết mời.", "success");
+            } catch (error) {
+              showStatus("dashboard-status", "Không thể sao chép tự động; hãy chọn và sao chép liên kết.", "info");
+            }
+          });
+        } catch (error) {
+          showStatus("dashboard-status", error.message || "Không tạo được mã mời.", "error");
+        } finally {
+          setBusy(button, false, "Tạo mã mời 7 ngày");
+        }
+      });
+
+      $("create-group-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const button = event.submitter;
+        setBusy(button, true, "Đang tạo...");
+        try {
+          const result = await db.from("groups").insert({
+            class_id: currentClass.id,
+            name: $("group-name").value.trim(),
+            description: $("group-description").value.trim() || null
+          });
+          if (result.error) throw result.error;
+          $("group-name").value = "";
+          $("group-description").value = "";
+          showStatus("dashboard-status", "Đã tạo nhóm.", "success");
+          await loadClassDetails();
+        } catch (error) {
+          showStatus("dashboard-status", error.message || "Không tạo được nhóm.", "error");
+        } finally {
+          setBusy(button, false, "Tạo nhóm");
+        }
+      });
+
+      $("assign-group-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const button = event.submitter;
+        setBusy(button, true, "Đang lưu...");
+        try {
+          const groupId = $("assign-group").value;
+          const userIds = Array.from($("assign-members").selectedOptions).map(function (option) {
+            return option.value;
+          }).filter(Boolean);
+          if (!groupId) throw new Error("Hãy tạo hoặc chọn một nhóm.");
+          const result = await db.rpc("set_group_members", {
+            p_class_id: currentClass.id,
+            p_group_id: groupId,
+            p_user_ids: userIds
+          });
+          if (result.error) throw result.error;
+          showStatus("dashboard-status", "Đã cập nhật thành viên nhóm.", "success");
+          await loadClassDetails();
+        } catch (error) {
+          showStatus("dashboard-status", error.message || "Không cập nhật được nhóm.", "error");
+        } finally {
+          setBusy(button, false, "Lưu thành viên nhóm");
+        }
+      });
+
+      $("create-activity-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const button = event.submitter;
+        setBusy(button, true, "Đang tạo...");
+        try {
+          const result = await db.from("activities").insert({
+            class_id: currentClass.id,
+            name: $("activity-name").value.trim(),
+            description: $("activity-description").value.trim() || null,
+            status: "draft",
+            created_by: currentUser.id
+          });
+          if (result.error) throw result.error;
+          $("activity-name").value = "";
+          $("activity-description").value = "";
+          showStatus("dashboard-status", "Đã tạo hoạt động ở trạng thái nháp.", "success");
+          await loadClassDetails();
+        } catch (error) {
+          showStatus("dashboard-status", error.message || "Không tạo được hoạt động.", "error");
+        } finally {
+          setBusy(button, false, "Tạo hoạt động dạng nháp");
+        }
+      });
+
+      $("refresh-classes").addEventListener("click", loadClasses);
+      $("sign-out").addEventListener("click", async function () {
+        const result = await db.auth.signOut();
+        if (result.error) {
+          showStatus("dashboard-status", result.error.message, "error");
+          return;
+        }
+        currentUser = null;
+        currentClass = null;
+        $("dashboard").classList.add("hidden");
+        $("class-detail").classList.add("hidden");
+        $("class-home").classList.remove("hidden");
+        $("auth-panel").classList.remove("hidden");
+        showStatus("auth-status", "Đã đăng xuất.", "success");
+      });
+
+      db.auth.onAuthStateChange(function (_event, session) {
+        window.setTimeout(function () {
+          if (session && session.user) showDashboard(session.user);
+          else {
+            currentUser = null;
+            $("dashboard").classList.add("hidden");
+            $("auth-panel").classList.remove("hidden");
+          }
+        }, 0);
+      });
+
+      db.auth.getSession().then(function (result) {
+        if (result.error) {
+          showStatus("auth-status", result.error.message, "error");
+        } else if (result.data.session && result.data.session.user) {
+          showDashboard(result.data.session.user);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
